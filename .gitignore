@@ -1,0 +1,7 @@
+/dados/
+/.tmp/
+/node_modules/
+*.sqlite*
+*.db
+.env*
+mise.local.toml

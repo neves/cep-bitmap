@@ -1,0 +1,32 @@
+[tools]
+bun = "1.5.0"
+
+[env]
+CEP_SQLITE = "{{ env.CEP_SQLITE | default(value=config_root ~ '/../cep/dados/cep.sqlite') }}"
+
+[tasks.bitmap-ceps]
+description = "Gera o bitmap da base SQLite"
+run = "bun src/bitmap-ceps.ts"
+
+[tasks.sequencial-ceps]
+description = "Gera e valida as listas sequencial e de 27 bits"
+run = "bun src/sequencial-ceps.ts"
+
+[tasks.benchmark-ceps]
+description = "Compara bitmap, Uint32Array e Roaring em memória"
+run = "bun src/benchmark-ceps.ts"
+
+[tasks.benchmark-indices]
+description = "Compara bitmap, Elias-Fano e sequencial indexado"
+run = "bun src/benchmark-ceps.ts --indices"
+
+[tasks.benchmark-compactar]
+description = "Compara níveis Zstd do bitmap e compacta a lista sequencial"
+run = "bun src/benchmark-compactar.ts"
+
+[tasks.benchmark-descompactar]
+description = "Mede a descompactação em memória e no terminal"
+run = "bun src/benchmark-descompactar.ts"
+
+[tasks.testar]
+run = "bun test"
