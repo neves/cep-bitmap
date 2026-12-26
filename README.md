@@ -52,3 +52,38 @@ function existe(cep: number, primeiro: number) {
 A lista de 27 bits armazena cada inteiro do bit mais significativo ao menos significativo. A lista sequencial começa com a contagem de 32 bits e representa progressões por passo e número de repetições. Os leitores `lerFixos()` e `lerCeps()` de [sequencial-ceps.ts](src/sequencial-ceps.ts) percorrem os arquivos mapeados em memória. Para exibir zeros à esquerda, use `String(cep).padStart(8, '0')`.
 
 O formato Elias-Fano guarda cinco bits inferiores por CEP e indexa os delimitadores a cada 64 grupos. A lista indexada inclui o conteúdo sequencial e um ponto de partida a cada 256 progressões. Os leitores `abrirEF` e `abrirSeq` de [indices-ceps.ts](src/indices-ceps.ts) recebem os bytes de um arquivo gerado pelo projeto e retornam uma função de consulta.
+
+## Comparação de duas fontes de CEPs
+
+Para comparar duas fontes ou versões históricas, cada posição precisa representar o mesmo CEP em ambos os bitmaps. **O gerador atual usa o menor CEP de cada base como origem.** Se as origens forem diferentes, comparar diretamente os arquivos produz resultados incorretos, mesmo que tenham o mesmo tamanho.
+
+Para comparações recorrentes, a proposta é usar origem zero, ordem de bits do menos para o mais significativo e tamanho fixo de 12.500.000 bytes por fonte. Assim, os 100 milhões de valores de `00000000` a `99999999` têm posições reservadas. A posição de cada CEP é seu próprio valor inteiro. Para converter arquivos atuais, desloque os bits pela origem de cada arquivo e preencha as posições restantes com zeros. Copiar bytes inteiros só funciona se a origem for múltipla de oito.
+
+Com A como versão anterior e B como versão nova, aplique a operação a cada par de palavras alinhadas.
+
+| Objetivo | Operação |
+| --- | --- |
+| CEPs comuns | `A & B` |
+| Todos os CEPs | `A \| B` |
+| Removidos ou exclusivos de A | `A & ~B` |
+| Adicionados ou exclusivos de B | `B & ~A` |
+| Todas as divergências | `A ^ B` |
+
+Para testar apenas igualdade, use `Buffer.compare` sobre os bytes alinhados. Para obter as divergências no formato fixo proposto, use o exemplo abaixo.
+
+```ts
+function divergencias(a: ArrayBuffer, b: ArrayBuffer) {
+  if (a.byteLength !== 12_500_000 || b.byteLength !== 12_500_000) {
+    throw Error('Esperados dois bitmaps de tamanho fixo com origem zero');
+  }
+  const anterior = new Uint32Array(a);
+  const atual = new Uint32Array(b);
+  const diferenca = new Uint32Array(anterior.length);
+  for (let i = 0; i < diferenca.length; i++) {
+    diferenca[i] = anterior[i] ^ atual[i];
+  }
+  return new Uint8Array(diferenca.buffer);
+}
+```
+
+A comparação completa percorre 3.125.000 palavras de 32 bits. Para um universo de U posições e palavras de w bits, são O(⌈U/w⌉) operações. Contar ou listar os CEPs divergentes exige trabalho adicional. Os benchmarks de consulta individual deste projeto não medem essa comparação. Se as fontes já estiverem ordenadas e a comparação for pontual, vale medir também a intercalação das listas em O(n + m), incluindo o custo de gerar os bitmaps na alternativa binária.
