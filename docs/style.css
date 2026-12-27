@@ -35,3 +35,17 @@ footer { font-size:13px; margin:15px 0 32px }
   nav { gap:5px }
   nav a:after { margin-left:5px }
 }
+label { display:block; margin:20px 0 6px; font-size:14px; font-weight:600 }
+input { width:100%; max-width:320px; padding:10px 14px; border:1px solid #b8cbd3; border-radius:9px; font:600 20px monospace; letter-spacing:.08em; color:inherit }
+input:focus { outline:2px solid #007763; outline-offset:2px }
+.code { display:flex; align-items:center; gap:12px }
+.code small { font-size:12px; line-height:1.5; font-weight:600; word-spacing:3px }
+.national .row { grid-template-columns:210px 1fr 108px 85px 14px }
+@media(max-width:680px) {
+  .national .row { grid-template-columns:94px 1fr 65px 60px 9px; gap:5px; padding:6px 9px }
+  .code { gap:6px; align-items:baseline }
+  .code small { font-size:11px; word-spacing:1px }
+}
+@media(max-width:360px) {
+  .national .row { grid-template-columns:80px 1fr 59px 52px 8px; gap:3px }
+}

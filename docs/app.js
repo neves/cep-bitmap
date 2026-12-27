@@ -1,5 +1,11 @@
 import { count } from './bitmap.js';
 
+const input = document.querySelector('#cep');
+// UFs por primeiro dígito, conforme os códigos IBGE da tabela endereco.
+const states = [
+  'SP', 'SP', 'ES RJ', 'MG', 'BA SE', 'AL PB PE RN',
+  'AC AM AP CE MA PA PI RR', 'DF GO MS MT RO TO', 'PR SC', 'RS',
+];
 const summary = document.querySelector('#summary');
 const chart = document.querySelector('#chart');
 const nav = document.querySelector('nav');
@@ -13,6 +19,8 @@ function explore(bitmap) {
   function render() {
     const hash = location.hash.slice(1);
     const prefix = /^\d{0,8}$/.test(hash) ? hash : '';
+    const formatted = prefix ? label(prefix) : '';
+    if (input.value !== formatted) input.value = formatted;
     const total = prefix ? count(bitmap, prefix) : national;
     nav.innerHTML = Array.from({length: prefix.length}, (_, i) => {
       const parent = prefix.slice(0, i);
@@ -24,6 +32,8 @@ function explore(bitmap) {
       chart.innerHTML = `<p>${total ? 'CEP completo · ' + label(prefix) : 'Nenhum CEP encontrado.'}</p>`;
       return;
     }
+    chart.classList.toggle('national', !prefix);
+    const last = prefix.length === 7;
     chart.style.setProperty('--prefix', prefix.length >= 5 ? '78px' : '56px');
     let rows = '';
     for (let digit = 0; digit < 10; digit++) {
@@ -31,14 +41,32 @@ function explore(bitmap) {
       const n = count(bitmap, next);
       if (!n) continue;
       const ratio = n / total;
-      rows += `<a class="row" href="#${next}">
-        <b>${label(next)}</b><i style="--share:${100 * ratio}%"></i>
-        <span>${number.format(n)}</span><span>${share(ratio)}</span><em aria-hidden="true">›</em>
-      </a>`;
+      const uf = prefix ? '' : `<small>${states[digit]}</small>`;
+      const content = `<span class="code"><b>${label(next)}</b>${uf}</span><i style="--share:${100 * ratio}%"></i>
+        <span>${number.format(n)}</span><span>${share(ratio)}</span>`;
+      rows += last
+        ? `<div class="row">${content}</div>`
+        : `<a class="row" href="#${next}">${content}<em aria-hidden="true">›</em></a>`;
     }
-    chart.innerHTML = `<div class="row labels"><span>Prefixo</span><span>Distribuição</span>
+    chart.innerHTML = `<div class="row labels"><span>${last ? 'CEP' : prefix ? 'Prefixo' : 'Prefixo · UF'}</span><span>Distribuição</span>
       <span>CEPs</span><span>% do total</span></div>` + rows;
   }
+  input.disabled = false;
+  input.addEventListener('input', event => {
+    const raw = input.value;
+    let caret = raw.slice(0, input.selectionStart).replace(/\D/g, '').length;
+    let digits = raw.replace(/\D/g, '').slice(0, 8);
+    // Backspacing over the mask should remove the preceding digit too.
+    if (event.inputType === 'deleteContentBackward' && caret === 5 &&
+        digits.length > 5 && !raw.includes('-')) {
+      digits = digits.slice(0, 4) + digits.slice(5);
+      caret--;
+    }
+    history.replaceState(null, '', digits ? '#' + digits : location.pathname + location.search);
+    render();
+    const position = caret + (caret > 5 ? 1 : 0);
+    input.setSelectionRange(position, position);
+  });
   window.addEventListener('hashchange', render);
   render();
 }
