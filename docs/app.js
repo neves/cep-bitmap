@@ -1,6 +1,7 @@
-import { regions } from './regions.js';
+import { decodeRegions } from './regions.js';
 import { count } from './bitmap.js';
 
+let regions;
 const input = document.querySelector('#cep');
 const colors = {
   SP: '#1545b7', ES: '#00846a', RJ: '#963ca1', MG: '#000000',
@@ -96,14 +97,23 @@ function explore(bitmap) {
   render();
 }
 
-try {
-  const response = await fetch('./ceps.bin');
+async function decompress(url) {
+  const response = await fetch(url);
   if (!response.ok) throw Error(response.statusText);
   const stream = response.body.pipeThrough(new DecompressionStream('gzip'));
-  const bitmap = new Uint8Array(await new Response(stream).arrayBuffer());
+  return new Response(stream);
+}
+
+try {
+  const [bytes, data] = await Promise.all([
+    decompress('./ceps.bin').then(response => response.arrayBuffer()),
+    decompress('./regions.bin').then(response => response.text()),
+  ]);
+  regions = decodeRegions(data);
+  const bitmap = new Uint8Array(bytes);
   if (bitmap.length !== 12_500_000) throw Error('Bitmap inválido');
   explore(bitmap);
 } catch (error) {
   console.error(error);
-  summary.textContent = 'Erro ao carregar o bitmap. Recarregue a página em um navegador atualizado.';
+  summary.textContent = 'Erro ao carregar os dados. Recarregue a página em um navegador atualizado.';
 }

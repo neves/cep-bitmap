@@ -49,5 +49,12 @@ function visit(prefix: string, start: number, end: number) {
   }
 }
 visit('', 0, ceps.length);
-await Bun.write('docs/regions.js', '// Gerado por src/pages.ts\nexport const regions = ' +
-  JSON.stringify(regions, null, 1) + ';\n');
+
+// Preorder traversal. Each line starts with the child digits, then a space
+// and the regional data. A leaf has no child digits.
+const lines = Object.keys(regions).sort().map(prefix => {
+  const children = Array.from('0123456789').filter(digit => regions[prefix + digit]);
+  return children.join('') + ' ' + regions[prefix];
+});
+const data = new TextEncoder().encode(lines.join('\n'));
+await Bun.write('docs/regions.bin', Bun.gzipSync(data, { level: 9 }));
