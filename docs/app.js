@@ -8,7 +8,7 @@ const colors = {
   BA: '#6430b5', SE: '#427200', AL: '#0061cc', PB: '#a83800',
   PE: '#87226c', RN: '#006b63', AC: '#163d86', AM: '#e35c00',
   AP: '#582785', CE: '#007880', MA: '#d00028', PA: '#0060a1',
-  PI: '#467000', RR: '#d8dce1', DF: '#ffd000', GO: '#283674',
+  PI: '#467000', RR: '#757e87', DF: '#ffd000', GO: '#283674',
   MS: '#456300', MT: '#8823d1', RO: '#00628a', TO: '#bd0066',
   PR: '#006639', SC: '#8e4100', RS: '#424655',
 };
@@ -52,7 +52,8 @@ function explore(bitmap) {
       const parent = prefix.slice(0, i);
       return `<a href="#${parent}">${label(parent)}</a>`;
     }).join('') + `<span aria-current="page">${label(prefix)}</span>`;
-    summary.innerHTML = `<strong>${number.format(total)} ${total === 1 ? 'CEP' : 'CEPs'}</strong>
+    const cities = total ? regionFor(prefix).cities : 0;
+    summary.innerHTML = `<strong>${number.format(total)} ${total === 1 ? 'CEP' : 'CEPs'} <span>· ${number.format(cities)} ${cities === 1 ? 'cidade' : 'cidades'}</span></strong>
       <small>${prefix ? nationalPercent.format(total / national) + ' do Brasil' : 'Todo o Brasil'}</small>`;
     if (!total || prefix.length === 8) {
       chart.innerHTML = `<p>${total ? 'CEP completo · ' + label(prefix) + ' · ' + regionFor(prefix).states.map(stateCode).join(' ') + ' · ' + regionFor(prefix).name : 'Nenhum CEP encontrado.'}</p>`;

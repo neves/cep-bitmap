@@ -7,14 +7,17 @@
 <header><div>
   <svg width="32" height="32" viewBox="0 0 32 32" fill="#58e2be" aria-hidden="true">
     <path fill-rule="evenodd" d="M16 31C12 26 4 19 4 13a12 12 0 1 1 24 0c0 6-8 13-12 18ZM10 7v5h5V7zm7 0v5h5V7zm-7 7v5h5v-5zm7 0v5h5v-5z"/>
-  </svg> CEP Bitmap
+  </svg> <span>CEP Bitmap</span>
+  <h1>Distribuição de CEPs</h1>
+  <span id="cities"></span>
   <a href="https://github.com/neves/cep-bitmap">GitHub ↗</a>
 </div></header>
 <main>
-  <div class="heading"><h1>Distribuição de CEPs</h1><span id="cities"></span></div>
-  <p>Digite um CEP ou selecione um prefixo para explorar o próximo dígito.</p>
-  <label for="cep">CEP ou prefixo</label>
-  <input id="cep" type="search" inputmode="numeric" placeholder="00000-000" autocomplete="off" disabled>
+  <div class="search">
+    <label for="cep">CEP ou prefixo</label>
+    <input id="cep" type="search" inputmode="numeric" placeholder="00000-000" autocomplete="off" disabled>
+    <p>Selecione um prefixo para explorar o próximo dígito.</p>
+  </div>
   <nav aria-label="Prefixo selecionado"></nav>
   <section aria-live="polite">
     <div id="summary">Carregando bitmap…</div>
