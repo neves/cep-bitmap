@@ -15,29 +15,39 @@ const uf: Record<number, string> = {
   50:'MS', 51:'MT', 52:'GO', 53:'DF',
 };
 using db = new Database(Bun.env.CEP_SQLITE!, { readonly: true });
-const regions: Record<string, { states: string[], cities?: number }> = {};
-for (const length of [1, 2, 3]) {
-  const rows = db.query<{ prefix: string, codes: string, cities: number }, []>(`
-    SELECT substr(printf('%08d', cep), 1, ${length}) AS prefix,
-           group_concat(DISTINCT codigo_ibge / 100000) AS codes,
-           count(DISTINCT codigo_ibge) AS cities
-    FROM endereco GROUP BY prefix ORDER BY prefix
-  `).all();
-  for (const { prefix, codes, cities } of rows) {
-    const states = codes.split(',').map(code => uf[Number(code)]).sort();
-    if (states.some(state => !state)) throw Error('UF desconhecida em ' + prefix);
-    if (length === 3 && states.join() === regions[prefix.slice(0, 2)].states.join()) continue;
-    regions[prefix] = { states, cities: length <= 2 ? cities : undefined };
+const cities = new Uint32Array(ceps.length);
+let index = 0;
+for (const row of db.query<{ cep: number, codigo_ibge: number }, []>(
+  'SELECT cep, codigo_ibge FROM endereco ORDER BY cep'
+).iterate()) {
+  if (ceps[index] !== row.cep) throw Error('Base de CEPs alterada');
+  cities[index++] = row.codigo_ibge;
+}
+if (index !== ceps.length) throw Error('Base de CEPs alterada');
+
+// A single municipality implies the same UF and count for every descendant.
+// For multi-city prefixes store the count followed by the sorted UF codes.
+const regions: Record<string, string> = {};
+function visit(prefix: string, start: number, end: number, parentStates = 0) {
+  const distinct = new Set(cities.subarray(start, end));
+  const states = new Set<string>();
+  for (const city of distinct) {
+    const state = uf[Math.floor(city / 100000)];
+    if (!state) throw Error('UF desconhecida em ' + prefix);
+    states.add(state);
+  }
+  if (distinct.size === 1 && parentStates === 1) return;
+  regions[prefix] = distinct.size + [...states].sort().join('');
+  if (distinct.size === 1) return;
+  const scale = 10 ** (7 - prefix.length);
+  while (start < end) {
+    const child = Math.floor(ceps[start] / scale);
+    let stop = start + 1;
+    while (stop < end && ceps[stop] < (child + 1) * scale) stop++;
+    visit(prefix + child % 10, start, stop, states.size);
+    start = stop;
   }
 }
-const { totalCities } = db.query<{ totalCities: number }, []>(
-  'SELECT count(DISTINCT codigo_ibge) AS totalCities FROM endereco'
-).get()!;
-const entries = Object.entries(regions).sort().map(([prefix, region]) =>
-  `  "${prefix}": ${JSON.stringify(region)},`
-);
-await Bun.write('docs/regions.js', [
-  '// Gerado por src/pages.ts',
-  `export const totalCities = ${totalCities};`,
-  'export const regions = {', ...entries, '};', '',
-].join('\n'));
+visit('', 0, ceps.length);
+await Bun.write('docs/regions.js', '// Gerado por src/pages.ts\nexport const regions = ' +
+  JSON.stringify(regions, null, 1) + ';\n');
