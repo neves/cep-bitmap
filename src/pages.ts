@@ -16,7 +16,7 @@ const uf: Record<number, string> = {
 };
 using db = new Database(Bun.env.CEP_SQLITE!, { readonly: true });
 const regions: Record<string, { states: string[], cities?: number }> = {};
-for (const length of [1, 2]) {
+for (const length of [1, 2, 3]) {
   const rows = db.query<{ prefix: string, codes: string, cities: number }, []>(`
     SELECT substr(printf('%08d', cep), 1, ${length}) AS prefix,
            group_concat(DISTINCT codigo_ibge / 100000) AS codes,
@@ -26,7 +26,8 @@ for (const length of [1, 2]) {
   for (const { prefix, codes, cities } of rows) {
     const states = codes.split(',').map(code => uf[Number(code)]).sort();
     if (states.some(state => !state)) throw Error('UF desconhecida em ' + prefix);
-    regions[prefix] = { states, cities: length === 1 ? cities : undefined };
+    if (length === 3 && states.join() === regions[prefix.slice(0, 2)].states.join()) continue;
+    regions[prefix] = { states, cities: length <= 2 ? cities : undefined };
   }
 }
 const { totalCities } = db.query<{ totalCities: number }, []>(

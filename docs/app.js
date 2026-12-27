@@ -2,20 +2,17 @@ import { regions, totalCities } from './regions.js';
 import { count } from './bitmap.js';
 
 const input = document.querySelector('#cep');
-// Alternate dark and light badges within each prefix.
 const colors = {
-  SP: '#2346a0', ES: '#ffc653', RJ: '#00685a', MG: '#913366',
-  BA: '#5834a4', SE: '#88dfa8', AL: '#933009', PB: '#87ceff',
-  PE: '#842080', RN: '#dedf65', AC: '#004c76', AM: '#ffad70',
-  AP: '#572360', CE: '#63e0d1', MA: '#9f163d', PA: '#c2d8ff',
-  PI: '#365b09', RR: '#ff94c5', DF: '#ffdd77', GO: '#323079',
-  MS: '#c3ea86', MT: '#723914', RO: '#68d6fa', TO: '#a70f12',
-  PR: '#006639', SC: '#dcb2ff', RS: '#394655',
+  SP: '#2346a0', ES: '#965000', RJ: '#00685a', MG: '#913366',
+  BA: '#5834a4', SE: '#287037', AL: '#933009', PB: '#006399',
+  PE: '#842080', RN: '#586200', AC: '#004c76', AM: '#a33d00',
+  AP: '#572360', CE: '#007269', MA: '#9f163d', PA: '#3949bc',
+  PI: '#365b09', RR: '#aa126f', DF: '#875800', GO: '#323079',
+  MS: '#3d6b20', MT: '#723914', RO: '#00677e', TO: '#a70f12',
+  PR: '#006639', SC: '#7636ae', RS: '#394655',
 };
-function badge(uf) {
-  const background = colors[uf];
-  const light = ['ES', 'SE', 'PB', 'RN', 'AM', 'CE', 'PA', 'RR', 'DF', 'MS', 'RO', 'SC'].includes(uf);
-  return `<span class="badge" style="background:${background};color:${light ? '#102031' : 'white'}">${uf}</span>`;
+function stateCode(uf) {
+  return `<span style="color:${colors[uf]}">${uf}</span>`;
 }
 const summary = document.querySelector('#summary');
 const chart = document.querySelector('#chart');
@@ -47,8 +44,9 @@ function explore(bitmap) {
       chart.innerHTML = `<p>${total ? 'CEP completo · ' + label(prefix) : 'Nenhum CEP encontrado.'}</p>`;
       return;
     }
-    chart.classList.toggle('national', !prefix);
-    chart.classList.toggle('regional', prefix.length === 1);
+    const showCities = prefix.length < 2;
+    chart.classList.toggle('with-cities', showCities);
+    chart.classList.toggle('regional', prefix.length === 2);
     const last = prefix.length === 7;
     chart.style.setProperty('--prefix', prefix.length >= 5 ? '78px' : '56px');
     let rows = '';
@@ -57,17 +55,17 @@ function explore(bitmap) {
       const n = count(bitmap, next);
       if (!n) continue;
       const ratio = n / total;
-      const region = regions[next];
-      const uf = region ? `<span class="badges">${region.states.map(badge).join('')}</span>` : '';
-      const cities = prefix ? '' : `<span>${number.format(region.cities)}</span>`;
+      const region = regions[next] ?? (next.length === 3 ? regions[prefix] : null);
+      const uf = region ? `<span class="states">${region.states.map(stateCode).join('')}</span>` : '';
+      const cities = !showCities ? '' : `<span>${number.format(region.cities)}</span>`;
       const content = `<span class="code"><b>${label(next)}</b>${uf}</span><i style="--share:${100 * ratio}%"></i>
         ${cities}<span>${number.format(n)}</span><span>${share(ratio)}</span>`;
       rows += last
         ? `<div class="row">${content}</div>`
         : `<a class="row" href="#${next}">${content}<em aria-hidden="true">›</em></a>`;
     }
-    chart.innerHTML = `<div class="row labels"><span>${last ? 'CEP' : prefix.length > 1 ? 'Prefixo' : 'Prefixo · UF'}</span><span>Distribuição</span>
-      ${prefix ? '' : '<span>Cidades</span>'}<span>CEPs</span><span>% do total</span></div>` + rows;
+    chart.innerHTML = `<div class="row labels"><span>${last ? 'CEP' : prefix.length > 2 ? 'Prefixo' : 'Prefixo · UF'}</span><span>Distribuição</span>
+      ${!showCities ? '' : '<span>Cidades</span>'}<span>CEPs</span><span>% do total</span></div>` + rows;
   }
   input.disabled = false;
   input.addEventListener('input', event => {

@@ -41,24 +41,22 @@ input:focus { outline:2px solid #007763; outline-offset:2px }
 .code { display:flex; align-items:center; gap:12px }
 .heading { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:8px; margin:36px 0 6px }
 #cities { font-weight:650; color:#006d60; font-size:18px }
-.badges { display:flex; flex-wrap:wrap; gap:4px; margin:6px 0 }
-.badge { width:32px; text-align:center; font-size:12px; font-weight:750; border-radius:5px; line-height:24px }
-.national .row { grid-template-columns:320px 1fr 82px 108px 85px 14px }
+.states { display:flex; flex-wrap:wrap; gap:4px 10px; margin:6px 0; font-size:14px; font-weight:700 }
+.with-cities .row { grid-template-columns:270px 1fr 82px 108px 85px 14px }
 .regional .row { grid-template-columns:150px 1fr 108px 85px 14px }
 @media(max-width:960px) {
-  .national .row { grid-template-columns:172px 1fr 68px 85px 73px 12px; gap:10px; padding:0 14px }
+  .with-cities .row { grid-template-columns:172px 1fr 68px 85px 73px 12px; gap:10px; padding:0 14px }
 }
 @media(max-width:740px) {
-  .national .row, .regional .row { gap:6px; padding:8px 9px; font-size:13px; grid-template-columns:1fr 54px 62px 56px 9px }
+  .with-cities .row, .regional .row { gap:6px; padding:8px 9px; font-size:13px; grid-template-columns:1fr 54px 62px 56px 9px }
   .regional .row { grid-template-columns:1fr 62px 56px 9px }
   .row.labels { font-size:11px }
-  :is(.national,.regional) .labels span:nth-child(2) { display:none }
-  :is(.national,.regional) i { grid-row:2; grid-column:1/-1; height:6px }
+  :is(.with-cities,.regional) .labels span:nth-child(2) { display:none }
+  :is(.with-cities,.regional) i { grid-row:2; grid-column:1/-1; height:6px }
   .code { gap:5px }
-  .badges { margin:0; gap:3px }
-  .badge { width:25px; line-height:20px; font-size:11px }
+  .states { margin:0; gap:3px 6px; font-size:12px }
 }
 @media(max-width:390px) {
-  .national .row { grid-template-columns:1fr 46px 56px 51px 8px; gap:3px; font-size:12px }
-  .national .labels { font-size:10px }
+  .with-cities .row { grid-template-columns:1fr 46px 56px 51px 8px; gap:3px; font-size:12px }
+  .with-cities .labels { font-size:10px }
 }
